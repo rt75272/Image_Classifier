@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="home-header">
+    <h2>🎬 About Movie Recommendation System</h2>
+    <p>Learn how our intelligent movie recommendation engine works to find your perfect next watch!</p>
+</div>
+
+<div class="about-content">
+    <div class="option-card" style="max-width: 700px;">
+        <h3>🤖 How It Works</h3>
+        <div class="features-list">
+            <p>🎯 <strong>Content-Based Filtering:</strong> Uses TF-IDF vectorization and cosine similarity to analyze movie characteristics</p>
+            <p>📊 <strong>Multi-Movie Analysis:</strong> Combines preferences from multiple selected movies for better accuracy</p>
+            <p>🎭 <strong>12 Curated Categories:</strong> Popular, Action, Drama, Comedy, Thriller, Sci-Fi, Horror, Romance, Crime, Western, Superhero, Animated</p>
+            <p>� <strong>600+ Movies:</strong> Carefully selected high-quality films across all genres</p>
+            <p>⚡ <strong>Real-Time Recommendations:</strong> Instantly updated suggestions based on your selections</p>
+            <p>🔄 <strong>Full-Width Display:</strong> Optimized for viewing many options across your entire screen</p>
+        </div>
+        
+        <h3 style="margin-top: 25px;">🚀 Technology Stack</h3>
+        <div class="features-list">
+            <p>� <strong>Backend:</strong> Python Flask with scikit-learn machine learning</p>
+            <p>💾 <strong>Data:</strong> IMDB movie dataset with ratings and metadata</p>
+            <p>� <strong>Frontend:</strong> Responsive HTML/CSS with vanilla JavaScript</p>
+            <p>🧠 <strong>Algorithm:</strong> Content-based recommendation using movie features</p>
+        </div>
+        
+        <div style="text-align: center; margin-top: 30px;">
+            <a href="{{ url_for('main.index') }}" class="btn-primary" style="font-size: 1.1em; padding: 12px 30px;">
+                ← Back to Movie Selection
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

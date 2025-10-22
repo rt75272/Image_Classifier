@@ -1,0 +1,908 @@
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:Arial,sans-serif; background:#f9f9f9; color:#333; }
+
+/* Smooth transitions for content updates */
+.suggestions-results, .movie-grid, #selected-list { transition: opacity 0.2s ease-in-out; }
+
+/* Smooth transitions specifically for recommendations */
+#recommendations-results { 
+    transition: opacity 0.15s ease-in-out;
+    opacity: 1;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 30px !important;
+    align-items: center !important;
+}
+.container { width:90%; max-width:1200px; margin:0 auto; padding:20px 0; text-align: center; }
+
+/* Reset text alignment for specific elements that should not be centered */
+.container .movie-grid, 
+.container .full-width-grid, 
+.container .selection-info,
+.container .selected-movies,
+.container form,
+.container .search-bar { 
+    text-align: left; 
+}
+
+header { background:#2c3e50; padding:20px 0; margin-bottom:20px; }
+header .container { display: flex; justify-content: center; align-items: center; flex-direction: column; gap: 15px; }
+header h1 a { color:#ecf0f1; text-decoration:none; }
+.main-nav { display: flex; gap: 20px; justify-content: center; }
+.main-nav a { color: #ecf0f1; text-decoration: none; padding: 8px 15px; border-radius: 4px; transition: background-color 0.3s; }
+.main-nav a:hover { background: rgba(255,255,255,0.1); }
+footer { text-align:center; padding:10px 0; margin-top:40px; font-size:0.9em; color:#777; }
+.search-bar { margin-bottom:20px; display: flex; max-width: 600px; margin-left: auto; margin-right: auto; }
+.search-bar input[type="text"] { flex: 1; padding:10px; font-size:1em; border:1px solid #ccc; border-radius:4px 0 0 4px; }
+.search-bar button { padding:10px 20px; font-size:1em; border:none; background:#2980b9; color:#fff; cursor:pointer; border-radius:0 4px 4px 0; }
+.search-bar button:hover { background:#3498db; }
+.movie-list { list-style:none; margin-top:10px; }
+.movie-list li { margin-bottom:8px; }
+.movie-list a { text-decoration:none; color:#2980b9; }
+.movie-list a:hover { text-decoration:underline; }
+.movie-details { margin-bottom:20px; }
+.back-link { display:inline-block; margin-top:20px; text-decoration:none; color:#2980b9; }
+.back-link:hover { text-decoration:underline; }
+
+/* Home page styles */
+.home-header { text-align: center; margin-bottom: 30px; }
+.home-header h2 { color: #2c3e50; margin-bottom: 10px; }
+.home-header p { color: #7f8c8d; font-size: 1.1em; }
+
+.recommendation-options { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-bottom: 30px; }
+.about-content { display: flex; justify-content: center; margin-bottom: 30px; }
+.option-card { background: white; padding: 25px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+.option-card h3 { color: #2c3e50; margin-bottom: 15px; }
+.option-card p { color: #7f8c8d; margin-bottom: 20px; line-height: 1.5; }
+
+.features-list {
+    margin: 15px 0;
+    padding: 15px;
+    background: #f8f9fa;
+    border-radius: 6px;
+    border-left: 4px solid #3498db;
+}
+
+.features-list p {
+    margin-bottom: 8px;
+    font-size: 0.9em;
+    color: #2c3e50;
+}
+
+/* Button styles */
+.btn-primary, .btn-secondary, .btn-add, .btn-remove, .btn-disabled {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 1em;
+    text-decoration: none;
+    display: inline-block;
+    text-align: center;
+    transition: background-color 0.3s;
+}
+
+.btn-primary {
+    background: #2980b9;
+    color: white;
+}
+
+.btn-primary:hover {
+    background: #3498db;
+}
+
+.btn-secondary {
+    background: #95a5a6;
+    color: white;
+}
+
+.btn-secondary:hover {
+    background: #7f8c8d;
+}
+
+.btn-add {
+    background: #27ae60;
+    color: white;
+    padding: 8px 16px;
+    font-size: 0.85em;
+    font-weight: bold;
+    min-height: 36px;
+}
+
+.btn-add:hover {
+    background: #2ecc71;
+}
+
+.btn-remove {
+    background: #e74c3c;
+    color: white;
+    padding: 5px 10px;
+    font-size: 0.8em;
+}
+
+.btn-remove:hover {
+    background: #c0392b;
+}
+
+.btn-disabled {
+    background: #bdc3c7 !important;
+    color: #7f8c8d !important;
+    cursor: not-allowed !important;
+}
+
+.btn-disabled:hover {
+    background: #bdc3c7 !important;
+}
+
+/* Multi-select page styles */
+.multi-select-container { max-width: 1200px; margin: 0 auto; text-align: center; }
+.multi-select-container h2, .multi-select-container > p { text-align: center; margin-bottom: 20px; }
+
+.selection-info {
+    background: white;
+    padding: 20px;
+    border-radius: 8px;
+    margin-bottom: 25px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+@keyframes slideDown {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+#selected-count {
+    font-weight: bold;
+    color: #2c3e50;
+}
+
+.selection-buttons {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+/* Two-column layout for selected movies and recommendations */
+.two-column-container {
+    display: flex;
+    gap: 25px;
+    margin-bottom: 25px;
+    align-items: flex-start;
+}
+
+.column-left,
+.column-right {
+    flex: 1;
+    min-height: 200px;
+}
+
+.selected-movies {
+    background: white;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    margin-bottom: 0;
+}
+
+.selected-movies h3 {
+    color: #2c3e50;
+    margin-bottom: 15px;
+}
+
+.selected-movie {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 15px;
+    background: #ecf0f1;
+    margin-bottom: 10px;
+    border-radius: 4px;
+}
+
+.selected-movie span {
+    font-weight: bold;
+    color: #2c3e50;
+}
+
+/* Suggestions section */
+.suggestions-section {
+    background: white;
+    padding: 25px;
+    border-radius: 8px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    margin-bottom: 25px;
+}
+
+.suggestions-section h3 {
+    color: #2c3e50;
+    margin-bottom: 20px;
+    text-align: center;
+}
+
+.category-tabs {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 25px;
+    padding-bottom: 15px;
+    border-bottom: 2px solid #ecf0f1;
+    max-width: 100%;
+}
+
+.tab-btn {
+    padding: 8px 16px;
+    border: 2px solid #bdc3c7;
+    background: white;
+    color: #7f8c8d;
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 0.85em;
+    font-weight: bold;
+    white-space: nowrap;
+    transition: all 0.3s ease;
+    transition: all 0.3s;
+}
+
+.tab-btn:hover {
+    border-color: #3498db;
+    color: #2980b9;
+}
+
+.tab-btn.active {
+    background: #3498db;
+    color: white;
+    border-color: #3498db;
+}
+
+/* Full-width suggestions section */
+.full-width-section {
+    margin-left: calc(-50vw + 50%);
+    margin-right: calc(-50vw + 50%);
+    padding-left: 20px;
+    padding-right: 20px;
+    width: 100vw;
+    position: relative;
+}
+
+.suggestions-header {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding-bottom: 20px;
+    text-align: center;
+}
+
+.suggestions-results {
+    min-height: 200px;
+}
+
+.full-width-grid {
+    padding: 0 10px;
+}
+
+.suggestions-results .movie-grid {
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 15px;
+    max-width: 100%;
+}
+
+/* Enhanced horizontal display for full-width suggestions */
+@media (min-width: 768px) {
+    .suggestions-results .movie-grid {
+        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+        gap: 15px;
+    }
+}
+
+@media (min-width: 1024px) {
+    .suggestions-results .movie-grid {
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 15px;
+    }
+}
+
+@media (min-width: 1400px) {
+    .suggestions-results .movie-grid {
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 12px;
+    }
+}
+
+@media (min-width: 1800px) {
+    .suggestions-results .movie-grid {
+        grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+        gap: 12px;
+    }
+}
+
+@media (min-width: 2200px) {
+    .suggestions-results .movie-grid {
+        grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+        gap: 12px;
+    }
+}
+
+.search-section {
+    background: white;
+    padding: 25px;
+    border-radius: 8px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+
+.search-section h3 {
+    color: #2c3e50;
+    margin-bottom: 20px;
+}
+
+.search-results {
+    margin-top: 25px;
+}
+
+.recommendations-section {
+    background: #f8f9fa;
+    padding: 15px;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(39, 174, 96, 0.1);
+    border: 2px solid #27ae60;
+    margin: 0;
+    width: 100%;
+}
+
+.recommendations-section h3 {
+    color: #27ae60;
+    margin-bottom: 12px;
+    text-align: center;
+    font-size: 1.5em;
+    font-weight: bold;
+}
+
+.movie-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 15px;
+    margin-top: 15px;
+    justify-content: center;
+}
+
+/* Center the recommendations grid specifically */
+.recommendations-section .movie-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    align-items: center;
+    width: 100%;
+    padding: 10px 0;
+}
+
+/* Recommendations grid in column layout */
+.column-right .movie-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+    align-items: center;
+    width: 100%;
+    padding: 20px 0;
+}
+
+.column-right .movie-card {
+    min-width: unset;
+    text-align: center;
+    margin: 0 auto;
+    max-width: 240px;
+    width: 100%;
+    min-height: 260px;
+    margin-bottom: 15px;
+}
+
+/* Specific styling for recommendation cards to prevent overlap */
+.recommendations-section .movie-card {
+    width: 100%;
+    max-width: 240px;
+    min-height: 260px;
+    margin-bottom: 15px;
+    box-sizing: border-box;
+}
+
+/* Responsive design for smaller screens */
+@media (max-width: 768px) {
+    .two-column-container {
+        flex-direction: column;
+        gap: 20px;
+    }
+    
+    .column-right .movie-grid {
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    }
+    
+    .recommendations-section .movie-grid {
+        max-width: 100%;
+        align-items: center;
+    }
+}
+
+/* Enhanced horizontal display for larger screens */
+@media (min-width: 1200px) {
+    .movie-grid {
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 12px;
+    }
+}
+
+@media (min-width: 1600px) {
+    .movie-grid {
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 12px;
+    }
+}
+
+.movie-card {
+    background: #f8f9fa;
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid #e9ecef;
+    transition: transform 0.2s, box-shadow 0.2s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    position: relative;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+.movie-poster {
+    width: 100%;
+    max-width: 140px;
+    margin-bottom: 10px;
+}
+
+.movie-poster img {
+    width: 100%;
+    height: auto;
+    max-height: 300px;
+    object-fit: cover;
+    border-radius: 6px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+}
+
+/* CSS-based movie posters with unique colors */
+.css-poster {
+    background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+    border-radius: 6px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 150px;
+    max-height: 150px;
+    overflow: hidden;
+    position: relative;
+}
+
+.poster-content {
+    padding: 8px;
+    text-align: center;
+    color: white;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    position: relative;
+    z-index: 1;
+}
+
+/* Compact initials as the main visual element */
+.poster-initials {
+    font-size: 2em;
+    font-weight: 900;
+    margin-bottom: 6px;
+    opacity: 0.95;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+    letter-spacing: 1px;
+}
+
+.poster-title {
+    font-size: 0.8em;
+    font-weight: bold;
+    line-height: 1.2;
+    margin-bottom: 4px;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    max-width: 100%;
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.poster-year {
+    font-size: 0.75em;
+    opacity: 0.85;
+    margin-top: 3px;
+    background: rgba(0,0,0,0.2);
+    padding: 2px 8px;
+    border-radius: 10px;
+}
+
+.movie-content {
+    width: 100%;
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.movie-content .btn-add,
+.movie-content .btn-primary {
+    margin-top: auto;
+}
+
+.movie-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+}
+
+.movie-card h4, .movie-card h5 {
+    color: #2c3e50;
+    margin-bottom: 6px;
+    font-size: 0.9em;
+}
+
+.movie-card h4 a {
+    text-decoration: none;
+    color: #2c3e50;
+}
+
+.movie-card h4 a:hover {
+    color: #2980b9;
+}
+
+/* Center content in recommendations movie cards */
+.recommendations-section .movie-card {
+    text-align: center;
+    clear: both;
+    margin-top: 0 !important;
+    margin-bottom: 15px !important;
+}
+
+.recommendations-section .movie-card h4 {
+    text-align: center;
+}
+
+.recommendations-section .movie-card .genres,
+.recommendations-section .movie-card .rating,
+.recommendations-section .movie-card .year {
+    text-align: center;
+}
+
+.movie-card .genres {
+    color: #7f8c8d;
+    font-size: 0.75em;
+    margin-bottom: 6px;
+}
+
+.movie-card .rating {
+    font-size: 0.75em;
+    margin-bottom: 6px;
+}
+
+.movie-card .year {
+    font-size: 0.75em;
+    margin-bottom: 5px;
+    color: #7f8c8d;
+}
+
+.movie-card .movie-info {
+    margin-bottom: 10px;
+}
+
+.movie-card .movie-info p {
+    margin-bottom: 4px;
+    font-size: 0.85em;
+    color: #555;
+}
+
+.suggestion-card {
+    background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+    border: 1px solid #e3e8ed;
+    padding: 15px;
+    min-height: 320px;
+}
+
+.full-width-grid .suggestion-card {
+    padding: 14px;
+    min-height: 300px;
+}
+
+/* Responsive poster sizing */
+@media (max-width: 768px) {
+    .movie-poster {
+        max-width: 140px;
+    }
+    
+    .css-poster {
+        min-height: 150px;
+        max-height: 150px;
+    }
+    
+    .poster-initials {
+        font-size: 2em;
+    }
+    
+    .suggestion-card {
+        min-height: 280px;
+    }
+    
+    .full-width-grid .suggestion-card {
+        min-height: 260px;
+    }
+}
+
+.suggestion-card h5 {
+    font-size: 1.15em;
+    margin-bottom: 12px;
+    line-height: 1.3;
+    height: 3.2em;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    font-weight: bold;
+    color: #2c3e50;
+}
+
+.full-width-grid .suggestion-card h5 {
+    font-size: 1.1em;
+    margin-bottom: 10px;
+    height: 3em;
+}
+
+.full-width-grid .suggestion-card .year {
+    font-size: 0.95em;
+    margin-bottom: 8px;
+}
+
+.full-width-grid .suggestion-card .genres {
+    font-size: 0.9em;
+    margin-bottom: 8px;
+}
+
+.full-width-grid .suggestion-card .rating {
+    font-size: 1em;
+    margin-bottom: 12px;
+}
+
+.full-width-grid .suggestion-card .btn-add {
+    font-size: 0.95em;
+    padding: 10px 16px;
+    min-height: 40px;
+}
+
+.suggestion-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+}
+
+.suggestion-card .year {
+    color: #95a5a6;
+    font-size: 1em;
+    margin-bottom: 10px;
+    font-weight: bold;
+}
+
+.suggestion-card .genres {
+    color: #7f8c8d;
+    font-size: 0.95em;
+    margin-bottom: 10px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.suggestion-card .rating {
+    color: #f39c12;
+    font-weight: bold;
+    font-size: 1.05em;
+    margin-bottom: 15px;
+}
+
+/* Individual movie page styles */
+.movie-page-container {
+    max-width: 1000px;
+    margin: 0 auto;
+    text-align: center;
+}
+
+.movie-details-card {
+    background: white;
+    padding: 30px;
+    border-radius: 8px;
+    margin-bottom: 25px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+}
+
+.movie-details-card h2 {
+    color: #2c3e50;
+    margin-bottom: 20px;
+    font-size: 2.2em;
+}
+
+.movie-details-card .movie-info {
+    margin-bottom: 25px;
+}
+
+.movie-details-card .movie-info p {
+    margin-bottom: 10px;
+    font-size: 1.1em;
+    color: #555;
+}
+
+.movie-actions {
+    display: flex;
+    gap: 15px;
+    flex-wrap: wrap;
+}
+
+.recommendations-card {
+    background: white;
+    padding: 25px;
+    border-radius: 8px;
+    margin-bottom: 25px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+
+.recommendations-card h3 {
+    color: #2c3e50;
+    margin-bottom: 20px;
+    font-size: 1.5em;
+}
+
+.navigation-links {
+    text-align: center;
+    padding: 20px 0;
+}
+
+.navigation-links .back-link {
+    margin: 0 15px;
+}
+
+/* Multi-recommendations page styles */
+.multi-recommendations-container { max-width: 1200px; margin: 0 auto; text-align: center; }
+.multi-recommendations-container h2 { text-align: center; margin-bottom: 20px; }
+
+.selected-movies-summary {
+    background: white;
+    padding: 25px;
+    border-radius: 8px;
+    margin-bottom: 30px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+
+.selected-movies-summary h3 {
+    color: #2c3e50;
+    margin-bottom: 15px;
+}
+
+.selected-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.selected-movie-tag {
+    background: #3498db;
+    color: white;
+    padding: 8px 15px;
+    border-radius: 20px;
+    font-size: 0.9em;
+    font-weight: bold;
+    text-decoration: none;
+    display: inline-block;
+    transition: all 0.3s ease;
+}
+
+.selected-movie-tag:hover {
+    background: #2980b9;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+}
+
+.selected-movie-tag:active {
+    transform: translateY(0);
+}
+
+.recommendations-section {
+    background: white;
+    padding: 25px;
+    border-radius: 8px;
+    margin-bottom: 30px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+
+.recommendations-section h3 {
+    color: #2c3e50;
+    margin-bottom: 20px;
+}
+
+.action-buttons {
+    text-align: center;
+    padding: 20px 0;
+}
+
+.action-buttons a {
+    margin: 0 10px;
+}
+
+.error-message {
+    text-align: center;
+    padding: 50px 20px;
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+
+.error-message h2 {
+    color: #e74c3c;
+    margin-bottom: 20px;
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+    .recommendation-options {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+    
+    .movie-grid {
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 12px;
+    }
+    
+    .selection-info {
+        flex-direction: column;
+        text-align: center;
+    }
+    
+    .selected-movie {
+        flex-direction: column;
+        gap: 10px;
+        text-align: center;
+    }
+    
+    .category-tabs {
+        justify-content: center;
+    }
+    
+    .tab-btn {
+        font-size: 0.8em;
+        padding: 8px 15px;
+    }
+    
+    header .container {
+        flex-direction: column;
+        gap: 15px;
+    }
+    
+    .main-nav {
+        text-align: center;
+    }
+    
+    .main-nav a {
+        margin: 0 10px;
+    }
+}

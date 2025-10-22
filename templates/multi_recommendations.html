@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="multi-recommendations-container">
+    {% if error %}
+        <div class="error-message">
+            <h2>{{ error }}</h2>
+            <a href="{{ url_for('main.multi_select') }}" class="btn-primary">Select Movies</a>
+        </div>
+    {% else %}
+        <h2>Recommendations Based on Your Selected Movies</h2>
+        
+        <div class="selected-movies-summary">
+            <h3 style="color: #3498db; margin-bottom: 15px;">📌 YOUR SELECTED MOVIES:</h3>
+            <p style="color: #7f8c8d; margin-bottom: 15px; font-style: italic;">
+                These are the movies you picked (click to view details):
+            </p>
+            <div class="selected-list">
+                {% for movie in selected_movies %}
+                    <a href="{{ url_for('main.recommend', movie_id=movie.id) }}" class="selected-movie-tag clickable">
+                        {{ movie.title }}
+                    </a>
+                {% endfor %}
+            </div>
+        </div>
+
+        <hr style="margin: 30px 0; border: 2px solid #ecf0f1; border-radius: 2px;"">
+        
+        {% if recommendations %}
+            <div class="recommendations-section">
+                <h3 style="color: #27ae60; font-size: 1.5em; margin-bottom: 20px;">🎬 NEW RECOMMENDATIONS FOR YOU:</h3>
+                <p style="color: #7f8c8d; margin-bottom: 25px; font-style: italic;">
+                    These are different movies you might enjoy based on your selections above ↑
+                </p>
+                <div class="movie-grid">
+                    {% for movie in recommendations %}
+                        <div class="movie-card" style="border: 3px solid #27ae60; box-shadow: 0 4px 12px rgba(39, 174, 96, 0.2);">
+                            <div style="background: #27ae60; color: white; padding: 5px; margin: -15px -15px 15px -15px; text-align: center; font-weight: bold;">
+                                RECOMMENDED
+                            </div>
+                            <h4>
+                                <a href="{{ url_for('main.recommend', movie_id=movie['movieId']) }}" style="color: #2c3e50; font-weight: bold;">
+                                    {{ movie['title'] }}
+                                </a>
+                            </h4>
+                            <div class="movie-info">
+                                <p><strong>Year:</strong> {{ movie['year'] }}</p>
+                                <p><strong>Genres:</strong> {{ movie['genres'] }}</p>
+                                <p><strong>Rating:</strong> {{ movie['rating'] }}/10</p>
+                                <p><strong>Votes:</strong> {{ movie['numVotes'] }}</p>
+                            </div>
+                            <button class="btn-add" 
+                                    data-movie-id="{{ movie['movieId'] }}" 
+                                    data-movie-title="{{ movie['title'] }}"
+                                    id="btn-{{ movie['movieId'] }}">
+                                Add to Selection
+                            </button>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% else %}
+            <p style="color: #27ae60; font-weight: bold; text-align: center; font-size: 1.2em;">No recommendations found based on your selected movies.</p>
+        {% endif %}
+        
+        <div class="action-buttons">
+            <a href="{{ url_for('main.get_multi_recommendations') }}" class="btn-primary" style="background: #27ae60; border-color: #27ae60;">
+                🔄 Get New Recommendations
+            </a>
+            <a href="{{ url_for('main.multi_select') }}" class="btn-secondary">Add More Movies</a>
+            <a href="{{ url_for('main.about') }}" class="btn-secondary">About System</a>
+        </div>
+    {% endif %}
+</div>
+
+<script>
+// Load current selection state
+let selectedMovies = [];
+
+// Load current selection from server and update button states
+document.addEventListener('DOMContentLoaded', function() {
+    fetch('/api/selected-movies')
+        .then(response => response.json())
+        .then(data => {
+            selectedMovies = data.selected_movies || [];
+            updateButtonStates();
+        })
+        .catch(error => {
+            console.error('Error loading selection state:', error);
+        });
+    
+    // Add event listeners to recommendation buttons
+    document.querySelectorAll('.btn-add').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const movieId = this.dataset.movieId;
+            const movieTitle = this.dataset.movieTitle;
+            addToSelection(movieId, movieTitle);
+        });
+    });
+});
+
+function addToSelection(movieId, movieTitle) {
+    console.log('Adding to selection:', movieId, movieTitle);
+    
+    fetch('/add-to-selection', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            movie_id: movieId,
+            movie_title: movieTitle
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        console.log('Response data:', data);
+        if (data.success) {
+            const button = document.getElementById(`btn-${movieId}`);
+            
+            if (data.newly_added) {
+                selectedMovies.push({id: movieId, title: movieTitle});
+                
+                if (button) {
+                    button.textContent = 'Added!';
+                    button.disabled = true;
+                    button.classList.add('btn-disabled');
+                }
+            } else if (data.already_selected) {
+                if (button) {
+                    button.textContent = 'Already Added!';
+                    button.disabled = true;
+                    button.classList.add('btn-disabled');
+                }
+            }
+        }
+    })
+    .catch(error => {
+        console.error('Error adding to selection:', error);
+    });
+}
+
+function updateButtonStates() {
+    // Update all add buttons based on current selection
+    document.querySelectorAll('.btn-add').forEach(btn => {
+        const movieId = btn.dataset.movieId;
+        const isSelected = selectedMovies.some(movie => 
+            movie.id === movieId || movie.movieId === movieId
+        );
+        
+        if (isSelected) {
+            btn.textContent = 'Already Added!';
+            btn.disabled = true;
+            btn.classList.add('btn-disabled');
+        } else {
+            btn.textContent = 'Add to Selection';
+            btn.disabled = false;
+            btn.classList.remove('btn-disabled');
+        }
+    });
+}
+</script>
+{% endblock %}

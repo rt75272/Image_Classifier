@@ -1,0 +1,553 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="multi-select-container">
+    <h2>Select Your Favorite Movies</h2>
+    <p>Search and select multiple movies you like to get personalized recommendations.</p>
+    
+    <div class="selection-info">
+        <div id="selected-count">Selected Movies: <span id="count">0</span></div>
+        <div class="selection-buttons">
+            <button id="refresh-selection" class="btn-secondary" title="Refresh selection state">↻ Refresh</button>
+            <button id="clear-all" class="btn-secondary" style="display: none;">Clear All</button>
+            <button id="get-recommendations" class="btn-primary" style="display: none; background: #27ae60; border-color: #27ae60;">🔄 Get New Recommendations</button>
+        </div>
+    </div>
+    
+    <div class="two-column-container">
+        <div class="selected-movies column-left" id="selected-movies">
+            <h3>Your Selected Movies:</h3>
+            <div id="selected-list">
+                <div style="text-align: center; padding: 20px; color: #7f8c8d; font-style: italic;">
+                    No movies selected yet. Choose from the categories below!
+                </div>
+            </div>
+        </div>
+        
+        <div class="recommendations-section column-right" id="recommendations-section">
+            <h3>🎬 Recommended for You</h3>
+            <p style="color: #7f8c8d; margin-bottom: 20px;">Based on your selected movies, here are our top recommendations:</p>
+            <div id="recommendations-results" class="movie-grid">
+                <div style="text-align: center; padding: 40px; color: #7f8c8d;">
+                    Select movies you like to see personalized recommendations here!
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="suggestions-section full-width-section">
+        <div class="suggestions-header">
+            <h3>Quick Picks - Choose from Popular Categories</h3>
+            <div class="category-tabs">
+                <button class="tab-btn active" data-category="popular">🌟 Popular</button>
+                <button class="tab-btn" data-category="action">💥 Action</button>
+                <button class="tab-btn" data-category="drama">🎭 Drama</button>
+                <button class="tab-btn" data-category="comedy">😂 Comedy</button>
+                <button class="tab-btn" data-category="thriller">🔍 Thriller</button>
+                <button class="tab-btn" data-category="sci-fi">🚀 Sci-Fi</button>
+                <button class="tab-btn" data-category="horror">👻 Horror</button>
+                <button class="tab-btn" data-category="romance">💕 Romance</button>
+                <button class="tab-btn" data-category="crime">🕵️ Crime</button>
+                <button class="tab-btn" data-category="western">🤠 Western</button>
+                <button class="tab-btn" data-category="superhero">🦸 Superhero</button>
+                <button class="tab-btn" data-category="animated">🎨 Animated</button>
+            </div>
+        </div>
+        
+        <div id="suggestions-results" class="suggestions-results full-width-grid">
+            <div style="text-align: center; padding: 40px; color: #7f8c8d;">
+                🎬 Loading popular movie suggestions...
+            </div>
+        </div>
+    </div>
+    
+    <div class="search-section">
+        <h3>Or Search for Specific Movies</h3>
+        <div class="search-bar">
+            <input type="text" id="movie-search" placeholder="Search movies..." />
+            <button id="search-btn" class="btn-primary">Search</button>
+        </div>
+        
+        <div id="search-results" class="search-results"></div>
+    </div>
+</div>
+
+<script>
+let selectedMovies = [];
+
+// Content loads immediately - no flash prevention needed
+
+document.getElementById('search-btn').addEventListener('click', searchMovies);
+document.getElementById('movie-search').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') {
+        searchMovies();
+    }
+});
+
+document.getElementById('clear-all').addEventListener('click', clearAllMovies);
+document.getElementById('get-recommendations').addEventListener('click', function() {
+    window.location.href = '/get-multi-recommendations';
+});
+
+document.getElementById('refresh-selection').addEventListener('click', function() {
+    refreshSelectionState();
+});
+
+// Add event listeners for category tabs
+document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+        // Update active tab
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+        
+        // Load suggestions for this category
+        loadSuggestions(this.dataset.category);
+    });
+});
+
+// Load popular suggestions on page load (session cleared server-side)
+// Small delay to ensure DOM is fully ready
+setTimeout(() => {
+    loadSuggestions('popular');
+}, 1);
+
+function loadCurrentSelection() {
+    return fetch('/api/selected-movies')
+        .then(response => response.json())
+        .then(data => {
+            selectedMovies = data.selected_movies || [];
+            updateSelectedMoviesDisplay();
+            console.log('Loaded current selection:', selectedMovies);
+        })
+        .catch(error => {
+            console.error('Error loading current selection:', error);
+            selectedMovies = [];
+        });
+}
+
+function searchMovies() {
+    const query = document.getElementById('movie-search').value;
+    if (!query.trim()) return;
+    
+    const resultsDiv = document.getElementById('search-results');
+    resultsDiv.innerHTML = '<p>Searching for movies...</p>';
+    
+    fetch(`/api/search?title=${encodeURIComponent(query)}`)
+        .then(response => response.json())
+        .then(data => {
+            displaySearchResults(data.results, query);
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            resultsDiv.innerHTML = '<p>Error searching for movies. Please try again.</p>';
+        });
+}
+
+function displaySearchResults(results, query) {
+    const resultsDiv = document.getElementById('search-results');
+    
+    if (!results || results.length === 0) {
+        resultsDiv.innerHTML = `<p>No movies found for "${query}"</p>`;
+        return;
+    }
+    
+    let html = `<h4>Search Results for "${query}":</h4><div class="movie-grid">`;
+    
+    results.forEach(movie => {
+        // Escape quotes in movie title for JavaScript
+        const escapedTitle = movie.title.replace(/'/g, "\\'").replace(/"/g, '\\"');
+        
+        // Generate unique color based on movie title
+        const posterColor = generatePosterColor(movie.title);
+        const initials = generateMovieInitials(movie.title);
+        
+        html += `
+            <div class="movie-card">
+                <div class="movie-poster css-poster" style="background: ${posterColor};">
+                    <div class="poster-content">
+                        <div class="poster-initials">${initials}</div>
+                        <div class="poster-title">${movie.title}</div>
+                    </div>
+                </div>
+                <div class="movie-content">
+                    <h5>${movie.title}</h5>
+                    <p class="genres">${movie.genres || 'No genres'}</p>
+                    <p class="rating">Rating: ${movie.rating}/10 (${movie.numVotes} votes)</p>
+                    <button class="btn-add" onclick="addToSelection('${movie.movieId}', '${escapedTitle}')" 
+                            id="btn-${movie.movieId}">
+                        Add to Selection
+                    </button>
+                </div>
+            </div>
+        `;
+    });
+    
+    html += '</div>';
+    resultsDiv.innerHTML = html;
+}
+
+function addToSelection(movieId, movieTitle) {
+    console.log('Adding to selection:', movieId, movieTitle);
+    
+    fetch('/add-to-selection', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            movie_id: movieId,
+            movie_title: movieTitle
+        })
+    })
+    .then(response => {
+        console.log('Response status:', response.status);
+        return response.json();
+    })
+    .then(data => {
+        console.log('Response data:', data);
+        if (data.success) {
+            const button = document.getElementById(`btn-${movieId}`);
+            
+            if (data.newly_added) {
+                // Movie was just added
+                selectedMovies.push({id: movieId, title: movieTitle});
+                updateSelectedMoviesDisplay();
+                updateRecommendations();
+                
+                if (button) {
+                    button.textContent = 'Added!';
+                    button.disabled = true;
+                    button.classList.add('btn-disabled');
+                }
+            } else if (data.already_selected) {
+                // Movie was already selected
+                console.log('Movie already in selection');
+                if (button) {
+                    button.textContent = 'Already Added!';
+                    button.disabled = true;
+                    button.classList.add('btn-disabled');
+                }
+            }
+        }
+    })
+    .catch(error => {
+        console.error('Error adding to selection:', error);
+        const button = document.getElementById(`btn-${movieId}`);
+        if (button) {
+            button.textContent = 'Try Again';
+            button.style.background = '#27ae60';
+        }
+    });
+}
+
+function removeFromSelection(movieId) {
+    fetch('/remove-from-selection', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            movie_id: movieId
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            const movieTitle = selectedMovies.find(movie => 
+                movie.id === movieId || movie.movieId === movieId
+            )?.title || 'Movie';
+            selectedMovies = selectedMovies.filter(movie => 
+                movie.id !== movieId && movie.movieId !== movieId
+            );
+            updateSelectedMoviesDisplay();
+            updateRecommendations();
+            
+            // Re-enable add button if movie is still in search results
+            const button = document.getElementById(`btn-${movieId}`);
+            if (button) {
+                button.textContent = 'Add to Selection';
+                button.disabled = false;
+                button.classList.remove('btn-disabled');
+            }
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+    });
+}
+
+function updateSelectedMoviesDisplay() {
+    const count = selectedMovies.length;
+    document.getElementById('count').textContent = count;
+    
+    const selectedDiv = document.getElementById('selected-movies');
+    const selectedList = document.getElementById('selected-list');
+    const clearBtn = document.getElementById('clear-all');
+    const getRecsBtn = document.getElementById('get-recommendations');
+    
+    if (count > 0) {
+        selectedDiv.style.display = 'block';
+        clearBtn.style.display = 'inline-block';
+        getRecsBtn.style.display = 'inline-block';
+        
+        let html = '';
+        selectedMovies.forEach(movie => {
+            html += `
+                <div class="selected-movie">
+                    <span>${movie.title}</span>
+                    <button class="btn-remove" onclick="removeFromSelection('${movie.id}')">Remove</button>
+                </div>
+            `;
+        });
+        selectedList.innerHTML = html;
+    } else {
+        selectedList.innerHTML = '<p style="color: #7f8c8d; font-style: italic; text-align: center; padding: 20px;">No movies selected yet. Choose some movies from the categories above!</p>';
+        clearBtn.style.display = 'none';
+        getRecsBtn.style.display = 'none';
+    }
+    
+    // Update button states in suggestions
+    document.querySelectorAll('.btn-add').forEach(btn => {
+        const movieId = btn.id.replace('btn-', '');
+        const isSelected = selectedMovies.some(movie => 
+            movie.id === movieId || movie.movieId === movieId
+        );
+        
+        if (isSelected) {
+            btn.textContent = 'Already Added!';
+            btn.disabled = true;
+            btn.classList.add('btn-disabled');
+        } else {
+            btn.textContent = 'Add to Selection';
+            btn.disabled = false;
+            btn.classList.remove('btn-disabled');
+        }
+    });
+}
+
+function clearAllMovies() {
+    fetch('/clear-selection', {
+        method: 'POST'
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            selectedMovies = [];
+            updateSelectedMoviesDisplay();
+            updateRecommendations();
+            
+            // Re-enable all add buttons
+            document.querySelectorAll('.btn-add').forEach(btn => {
+                btn.textContent = 'Add to Selection';
+                btn.disabled = false;
+                btn.classList.remove('btn-disabled');
+            });
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+    });
+}
+
+function loadSuggestions(category) {
+    const resultsDiv = document.getElementById('suggestions-results');
+    resultsDiv.innerHTML = '<p>Loading suggestions...</p>';
+    
+    return fetch(`/api/suggestions?category=${encodeURIComponent(category)}`)
+        .then(response => response.json())
+        .then(data => {
+            displaySuggestions(data.movies, data.category);
+            return data; // Return the data for promise chaining
+        })
+        .catch(error => {
+            console.error('Error loading suggestions:', error);
+            resultsDiv.innerHTML = '<p>Error loading suggestions. Please try again.</p>';
+            throw error; // Re-throw for proper error handling
+        });
+}
+
+function refreshSelectionState() {
+    // Refresh the selection state from server in case of any sync issues
+    loadCurrentSelection().then(() => {
+        updateSelectedMoviesDisplay();
+    });
+}
+
+function displaySuggestions(movies, category) {
+    const resultsDiv = document.getElementById('suggestions-results');
+    
+    if (!movies || movies.length === 0) {
+        resultsDiv.innerHTML = `<p>No suggestions available for ${category}.</p>`;
+        return;
+    }
+    
+    let html = `<div class="movie-grid">`;
+    
+    movies.forEach(movie => {
+        // Check if movie is already selected (check both id formats for compatibility)
+        const isSelected = selectedMovies.some(selected => 
+            selected.id === movie.movieId || selected.movieId === movie.movieId
+        );
+        const buttonText = isSelected ? 'Already Added!' : 'Add to Selection';
+        const buttonClass = isSelected ? 'btn-add btn-disabled' : 'btn-add';
+        const buttonDisabled = isSelected ? 'disabled' : '';
+        
+        // Escape quotes in movie title for JavaScript
+        const escapedTitle = movie.title.replace(/'/g, "\\'").replace(/"/g, '\\"');
+        
+        // Generate unique color based on movie title
+        const posterColor = generatePosterColor(movie.title);
+        const initials = generateMovieInitials(movie.title);
+        
+        html += `
+            <div class="movie-card suggestion-card">
+                <div class="movie-poster css-poster" style="background: ${posterColor};">
+                    <div class="poster-content">
+                        <div class="poster-initials">${initials}</div>
+                        <div class="poster-title">${movie.title}</div>
+                        ${movie.year ? `<div class="poster-year">${movie.year}</div>` : ''}
+                    </div>
+                </div>
+                <div class="movie-content">
+                    <h5>${movie.title}</h5>
+                    <p class="year">${movie.year || 'Unknown'}</p>
+                    <p class="genres">${movie.genres || 'No genres'}</p>
+                    <p class="rating">★ ${movie.rating}/10 (${movie.numVotes} votes)</p>
+                    <button class="${buttonClass}" 
+                            onclick="addToSelection('${movie.movieId}', '${escapedTitle}')" 
+                            id="btn-${movie.movieId}"
+                            ${buttonDisabled}>
+                        ${buttonText}
+                    </button>
+                </div>
+            </div>
+        `;
+    });
+    
+    html += '</div>';
+    resultsDiv.innerHTML = html;
+}
+
+function updateRecommendations() {
+    const recommendationsSection = document.getElementById('recommendations-section');
+    const recommendationsResults = document.getElementById('recommendations-results');
+    
+    // If no movies selected, show default message with smooth transition
+    if (selectedMovies.length === 0) {
+        fadeInContent(recommendationsResults, '<div style="text-align: center; padding: 40px; color: #7f8c8d;">Select movies you like to see personalized recommendations here!</div>');
+        return;
+    }
+    
+    // Show loading state with smooth transition
+    fadeInContent(recommendationsResults, '<div style="text-align: center; padding: 40px; color: #7f8c8d;">🔄 Generating recommendations...</div>');
+    
+    // Fetch recommendations
+    fetch('/api/recommendations')
+        .then(response => response.json())
+        .then(data => {
+            const recommendations = data.recommendations || [];
+            
+            if (recommendations.length === 0) {
+                recommendationsResults.innerHTML = '<div style="text-align: center; padding: 40px; color: #7f8c8d;">Try selecting more movies to get better recommendations!</div>';
+                return;
+            }
+            
+            let html = '<div class="movie-grid">';
+            recommendations.forEach(movie => {
+                const escapedTitle = movie.title.replace(/'/g, "\\'");
+                const isSelected = selectedMovies.some(selected => 
+                    selected.id === movie.movieId || selected.movieId === movie.movieId
+                );
+                
+                const buttonClass = isSelected ? 'btn-add btn-disabled' : 'btn-add btn-primary';
+                const buttonText = isSelected ? 'Already Added!' : 'Add to Selection';
+                const buttonDisabled = isSelected ? 'disabled' : '';
+                
+                // Generate unique color based on movie title
+                const posterColor = generatePosterColor(movie.title);
+                const initials = generateMovieInitials(movie.title);
+                
+                html += `
+                    <div class="movie-card">
+                        <div class="movie-poster css-poster" style="background: ${posterColor};">
+                            <div class="poster-content">
+                                <div class="poster-initials">${initials}</div>
+                                <div class="poster-title">${movie.title}</div>
+                                ${movie.year ? `<div class="poster-year">${movie.year}</div>` : ''}
+                            </div>
+                        </div>
+                        <div class="movie-content">
+                            <h4><a href="/recommend/${movie.movieId}" style="color: #27ae60; text-decoration: none;">${movie.title}</a></h4>
+                            <p class="year">${movie.year}</p>
+                            <p class="genres">${movie.genres || 'No genres'}</p>
+                            <p class="rating">★ ${movie.rating}/10 (${movie.numVotes} votes)</p>
+                            <button class="${buttonClass}" 
+                                    onclick="addToSelection('${movie.movieId}', '${escapedTitle}')" 
+                                    id="btn-${movie.movieId}"
+                                    ${buttonDisabled}>
+                                ${buttonText}
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+            html += '</div>';
+            fadeInContent(recommendationsResults, html);
+        })
+        .catch(error => {
+            console.error('Error fetching recommendations:', error);
+            fadeInContent(recommendationsResults, '<div style="text-align: center; padding: 40px; color: #e74c3c;">Error loading recommendations. Please try again.</div>');
+        });
+}
+
+// Smooth content transition function
+function fadeInContent(element, newContent) {
+    // Fade out current content
+    element.style.opacity = '0';
+    element.style.transition = 'opacity 0.15s ease-in-out';
+    
+    // After fade out, update content and fade in
+    setTimeout(() => {
+        element.innerHTML = newContent;
+        element.style.opacity = '1';
+    }, 150);
+}
+
+// Generate unique color gradient for each movie based on title
+function generatePosterColor(title) {
+    // Generate a hash from the title
+    let hash = 0;
+    for (let i = 0; i < title.length; i++) {
+        hash = title.charCodeAt(i) + ((hash << 5) - hash);
+    }
+    
+    // Generate two complementary colors for gradient
+    const hue1 = Math.abs(hash % 360);
+    const hue2 = (hue1 + 30) % 360;
+    
+    // Create a vibrant gradient
+    return `linear-gradient(135deg, hsl(${hue1}, 60%, 45%), hsl(${hue2}, 60%, 35%))`;
+}
+
+// Generate movie initials from title
+function generateMovieInitials(title) {
+    // Remove articles and common words
+    const cleanTitle = title.replace(/^(The|A|An)\s+/i, '');
+    
+    // Split into words and get initials
+    const words = cleanTitle.split(/\s+/).filter(word => 
+        word.length > 0 && !/^[^a-zA-Z0-9]/.test(word)
+    );
+    
+    if (words.length === 0) return '🎬';
+    
+    // Take first 2-3 letters for single word titles, or first letter of first 2 words
+    if (words.length === 1) {
+        return words[0].substring(0, 2).toUpperCase();
+    } else {
+        return (words[0].charAt(0) + words[1].charAt(0)).toUpperCase();
+    }
+}
+
+// Note: Session clearing is now handled server-side on page load
+</script>
+{% endblock %}

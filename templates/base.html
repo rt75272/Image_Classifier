@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Movie Recommender</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1><a href="{{ url_for('main.index') }}">Movie Recommender</a></h1>
+            <nav class="main-nav">
+                <a href="{{ url_for('main.index') }}">Movie Selection</a>
+                <a href="{{ url_for('main.about') }}">About</a>
+            </nav>
+        </div>
+    </header>
+    <main class="container">
+        {% block content %}{% endblock %}
+    </main>
+    <footer>
+        <div class="container">
+            <p>&copy; 2025 Movie Recommender</p>
+        </div>
+    </footer>
+</body>
+</html>
