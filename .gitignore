@@ -2,3 +2,4 @@ cats_vs_dogs/
 __pycache__/
 imdb/
 *.gz
+*.pkl
